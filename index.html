@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>穿搭灵感 Demo · Step 1–2</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: #181818;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .stage { display: flex; align-items: center; gap: 28px; padding: 28px; }
+    .phone {
+      position: relative;
+      width: min(390px, calc(100vw - 36px));
+      aspect-ratio: 1179 / 2556;
+      overflow: hidden;
+      border-radius: 30px;
+      background: #000;
+      box-shadow: 0 22px 70px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255,255,255,.14);
+    }
+    .page {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(9%);
+      transition: transform .34s cubic-bezier(.2,.8,.2,1), opacity .28s ease;
+    }
+    .page.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
+    .page.leave-left { transform: translateX(-9%); }
+    .vision {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .hotspot {
+      position: absolute;
+      display: block;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hotspot:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 12px; }
+    /* Step 1: the visible bubble and “穿搭” tab are baked into the approved Vision image. */
+    #open-from-bubble { left: 2%; top: 54%; width: 35%; height: 8%; }
+    #open-from-tab { left: 65%; top: 54%; width: 20%; height: 8%; }
+    #step1-swipe { position: absolute; inset: 0; touch-action: pan-y; }
+    #step1-swipe .hotspot { z-index: 3; }
+    .step1-hero-photo {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 1;
+      width: 100%;
+      height: 62.5%;
+      object-fit: cover;
+      object-position: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .step1-image-ui {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 2;
+      height: 62.5%;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0,0,0,.45);
+      pointer-events: none;
+      font-weight: 600;
+    }
+    .step1-status {
+      position: absolute;
+      top: 2.5%; left: 5.8%; right: 5.5%;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px;
+    }
+    .step1-status-right { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+    .step1-nav {
+      position: absolute;
+      top: 8.5%; left: 4.5%; right: 4.5%;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 26px;
+    }
+    .step1-nav-right { display: flex; align-items: center; gap: 18px; font-size: 23px; }
+    .step1-bubble {
+      position: absolute;
+      left: 4%; bottom: 2%;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(35,35,35,.52);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .step1-tabs {
+      position: absolute;
+      right: 4%; bottom: 2%;
+      display: flex; align-items: center;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(24,24,24,.5);
+      font-size: 12px;
+    }
+    .step1-tabs span { padding: 7px 10px; white-space: nowrap; }
+    .step1-tabs .selected { background: rgba(255,255,255,.84); color: #333; border-radius: 999px; text-shadow: none; }
+    #step1-swipe::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 4%;
+      pointer-events: none;
+    }
+    /* Step 2: only the trousers anchor opens visual search; the hat remains visual-only. */
+    #step2 { touch-action: none; }
+    #open-pants-search { left: 47%; top: 35%; width: 31%; height: 10%; z-index: 4; }
+    #hat-blocker { left: 53%; top: 8%; width: 26%; height: 10%; z-index: 4; cursor: default; }
+    #open-more-looks { left: 2%; top: 54%; width: 30%; height: 9%; z-index: 5; }
+    #open-look-feed { left: 0; top: 5%; width: 100%; height: 58%; z-index: 2; }
+    /* The supplied “休闲裤” visual-search Vision is used intact. */
+    #search-image-return { left: 0; top: 0; width: 100%; height: 100%; z-index: 2; }
+    #close-search { left: 2%; top: 46%; width: 12%; height: 10%; z-index: 3; }
+    /* Step 3 uses each supplied full-card Vision. Its header stays at the same screen position while cards switch. */
+    #step3 { background: #000; touch-action: pan-x; }
+    #step3-vision { transition: opacity .16s ease; }
+    #back-to-step2 { left: 2%; top: 6%; width: 37%; height: 10%; z-index: 4; }
+    #step3-pants-search { display: none; left: 45%; top: 38%; width: 40%; height: 13%; z-index: 5; }
+    #step3-pants-search.visible { display: block; }
+    .guide { width: 260px; color: rgba(255,255,255,.78); font-size: 13px; line-height: 1.65; }
+    .guide h1 { margin: 0 0 8px; color: #fff; font-size: 20px; }
+    .guide p { margin: 0 0 16px; }
+    .guide button {
+      width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid rgba(255,255,255,.22);
+      border-radius: 10px; background: rgba(255,255,255,.08); color: #fff; font: inherit; cursor: pointer;
+    }
+    .guide small { display: block; margin-top: 16px; color: rgba(255,255,255,.48); }
+    @media (max-width: 720px) {
+      .stage { min-height: 100vh; padding: 18px; }
+      .guide { display: none; }
+      .phone { width: min(430px, calc(100vw - 36px)); border-radius: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="phone" aria-label="穿搭灵感移动端交互 Demo">
+      <section class="page active" id="step1" aria-label="Step 1 商品详情页首屏">
+        <div id="step1-swipe" aria-label="向左滑动查看穿搭灵感">
+          <img class="vision" src="assets/prd/step1-vision.jpg" alt="商品详情页首屏 Vision">
+          <img class="step1-hero-photo" src="assets/prd/step1-pink-cardigan.jpg" alt="粉色针织开衫商品主图">
+          <div class="step1-image-ui" aria-hidden="true">
+            <div class="step1-status"><span>23:06　◁ 微信</span><span class="step1-status-right">▦　⌁　▰</span></div>
+            <div class="step1-nav"><span>‹</span><span class="step1-nav-right">⌕　★　⌁</span></div>
+            <div class="step1-bubble">✦　大家都怎么搭？</div>
+            <div class="step1-tabs"><span class="selected">图片 1/7</span><span>穿搭</span><span>款式</span></div>
+          </div>
+          <button class="hotspot" id="open-from-bubble" type="button" aria-label="大家都怎么搭？"></button>
+          <button class="hotspot" id="open-from-tab" type="button" aria-label="打开穿搭灵感"></button>
+        </div>
+      </section>
+
+      <section class="page" id="step2" aria-label="Step 2 穿搭灵感头图">
+        <img class="vision" src="assets/prd/step2-vision.jpg" alt="穿搭灵感头图 Vision">
+        <button class="hotspot" id="open-look-feed" type="button" aria-label="查看穿搭灵感内流"></button>
+        <button class="hotspot" id="hat-blocker" type="button" aria-label="帽子锚点（仅作视觉展示）"></button>
+        <button class="hotspot" id="open-pants-search" type="button" aria-label="搜索休闲裤"></button>
+        <button class="hotspot" id="open-more-looks" type="button" aria-label="查看更多穿搭"></button>
+      </section>
+
+      <section class="page" id="step3" aria-label="Step 3 穿搭灵感内流">
+        <img class="vision" id="step3-vision" src="assets/prd/look-1.jpg" alt="第一份穿搭灵感图文">
+        <button class="hotspot" id="back-to-step2" type="button" aria-label="退出穿搭灵感内流，返回穿搭灵感头图"></button>
+        <button class="hotspot" id="step3-pants-search" type="button" aria-label="搜索休闲裤"></button>
+      </section>
+
+      <section class="page" id="search" aria-label="休闲裤图搜双列示意">
+        <img class="vision" src="assets/prd/pants-search-vision.jpg" alt="休闲裤图搜双列 Vision">
+        <button class="hotspot" id="search-image-return" type="button" aria-label="点击图搜图片，返回穿搭灵感头图"></button>
+        <button class="hotspot" id="close-search" type="button" aria-label="关闭图搜，返回穿搭灵感头图"></button>
+      </section>
+    </section>
+
+    <aside class="guide">
+      <h1>穿搭灵感 Demo</h1>
+      <p>已完成 Step 1–3：商品详情、穿搭灵感头图、图搜双列示意与穿搭灵感内流。</p>
+      <p>请测试：点击「大家都怎么搭？」或「穿搭」、在首屏向左滑动、点击「休闲裤」锚点，并在内流中上下滑动切换图文。</p>
+      <button type="button" id="preview-step1">回到 Step 1</button>
+      <button type="button" id="preview-step2">查看 Step 2</button>
+      <small>内流采用 PRD 提供的三张完整 Vision 卡片；每张均保留下一张卡片露出的结构，顶部“穿搭灵感”视觉位置固定。</small>
+    </aside>
+  </main>
+
+  <script>
+    const pages = Object.fromEntries([...document.querySelectorAll('.page')].map((page) => [page.id, page]));
+    let currentPage = 'step1';
+    let swipeStart = null;
+    let lookIndex = 0;
+    let lookSwipeStart = null;
+    let lookWheelLocked = false;
+    let step2SwipeStart = null;
+    let searchReturnPage = 'step2';
+    const looks = [
+      { src: 'assets/prd/look-1.jpg', alt: '第一份穿搭灵感图文' },
+      { src: 'assets/prd/look-2.jpg', alt: '第二份穿搭灵感图文' },
+      { src: 'assets/prd/look-3.jpg', alt: '第三份穿搭灵感图文' }
+    ];
+
+    function goTo(nextPage) {
+      if (nextPage === currentPage) return;
+      const previous = pages[currentPage];
+      previous.classList.remove('active');
+      previous.classList.add('leave-left');
+      pages[nextPage].classList.remove('leave-left');
+      pages[nextPage].classList.add('active');
+      currentPage = nextPage;
+      window.setTimeout(() => previous.classList.remove('leave-left'), 360);
+    }
+
+    function changeLook(direction) {
+      const next = Math.max(0, Math.min(looks.length - 1, lookIndex + direction));
+      if (next === lookIndex) return;
+      lookIndex = next;
+      document.getElementById('step3-pants-search').classList.toggle('visible', lookIndex === 0);
+      const image = document.getElementById('step3-vision');
+      image.style.opacity = '0';
+      window.setTimeout(() => {
+        image.src = looks[lookIndex].src;
+        image.alt = looks[lookIndex].alt;
+        image.style.opacity = '1';
+      }, 130);
+    }
+
+    function openLookFeed() {
+      lookIndex = 0;
+      const image = document.getElementById('step3-vision');
+      image.src = looks[0].src;
+      image.alt = looks[0].alt;
+      image.style.opacity = '1';
+      document.getElementById('step3-pants-search').classList.add('visible');
+      goTo('step3');
+    }
+
+    document.getElementById('open-from-bubble').addEventListener('click', () => goTo('step2'));
+    document.getElementById('open-from-tab').addEventListener('click', () => goTo('step2'));
+    document.getElementById('open-pants-search').addEventListener('click', (event) => {
+      event.stopPropagation();
+      searchReturnPage = 'step2';
+      goTo('search');
+    });
+    document.getElementById('open-more-looks').addEventListener('click', (event) => {
+      event.stopPropagation();
+      openLookFeed();
+    });
+    document.getElementById('open-look-feed').addEventListener('click', openLookFeed);
+    document.getElementById('hat-blocker').addEventListener('click', (event) => event.stopPropagation());
+    document.getElementById('step3-pants-search').addEventListener('click', (event) => {
+      event.stopPropagation();
+      searchReturnPage = 'step3';
+      goTo('search');
+    });
+    document.getElementById('search-image-return').addEventListener('click', () => goTo(searchReturnPage));
+    document.getElementById('close-search').addEventListener('click', () => goTo(searchReturnPage));
+    document.getElementById('back-to-step2').addEventListener('click', () => goTo('step2'));
+    document.getElementById('preview-step1').addEventListener('click', () => goTo('step1'));
+    document.getElementById('preview-step2').addEventListener('click', () => goTo('step2'));
+
+    const swipeArea = document.getElementById('step1-swipe');
+    swipeArea.addEventListener('pointerdown', (event) => {
+      swipeStart = { x: event.clientX, y: event.clientY };
+    });
+    swipeArea.addEventListener('pointerup', (event) => {
+      if (!swipeStart) return;
+      const dx = swipeStart.x - event.clientX;
+      const dy = swipeStart.y - event.clientY;
+      if (dx > 42 && Math.abs(dx) > Math.abs(dy)) goTo('step2');
+      swipeStart = null;
+    });
+    swipeArea.addEventListener('pointercancel', () => { swipeStart = null; });
+
+    const step2Page = document.getElementById('step2');
+    // Use capture so every Step 2 child area (image, anchors and tabs) shares the same full-screen back swipe.
+    step2Page.addEventListener('pointerdown', (event) => {
+      step2SwipeStart = { x: event.clientX, y: event.clientY };
+    }, true);
+    step2Page.addEventListener('pointerup', (event) => {
+      if (!step2SwipeStart) return;
+      const dx = event.clientX - step2SwipeStart.x;
+      const dy = event.clientY - step2SwipeStart.y;
+      if (dx > 42 && Math.abs(dx) > Math.abs(dy)) goTo('step1');
+      step2SwipeStart = null;
+    }, true);
+    step2Page.addEventListener('pointercancel', () => { step2SwipeStart = null; }, true);
+
+    const lookPage = document.getElementById('step3');
+    lookPage.addEventListener('pointerdown', (event) => {
+      lookSwipeStart = { x: event.clientX, y: event.clientY };
+    });
+    lookPage.addEventListener('pointerup', (event) => {
+      if (!lookSwipeStart) return;
+      const dx = event.clientX - lookSwipeStart.x;
+      const dy = event.clientY - lookSwipeStart.y;
+      if (Math.abs(dy) > 42 && Math.abs(dy) > Math.abs(dx)) changeLook(dy < 0 ? 1 : -1);
+      lookSwipeStart = null;
+    });
+    lookPage.addEventListener('pointercancel', () => { lookSwipeStart = null; });
+    lookPage.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      if (lookWheelLocked || Math.abs(event.deltaY) < 12) return;
+      lookWheelLocked = true;
+      changeLook(event.deltaY > 0 ? 1 : -1);
+      window.setTimeout(() => { lookWheelLocked = false; }, 420);
+    }, { passive: false });
+  </script>
+</body>
+</html>
